@@ -1,56 +1,84 @@
-#include <iostream>
-#include <iomanip>
-using namespace std;
+double dailyCost(const Appliance *a) {
+    double kw = a->watts / 1000;
+    double normalHours = a->hours - a->peakHours;
+    return kw * (normalHours * NORMAL_RATE + a->peakHours * PEAK_RATE);
+}
 
-const int MAX_APP = 50;
-const int MAX_DAYS = 365;
-const double NORMAL_RATE = 40.0;
-const double PEAK_RATE = 50.0;
+void showSuggestions(Appliance list[], int count) {
+    if (count == 0) {
+        cout << "\nNo appliances recorded yet.\n";
+        return;
+    }
+    cout << "\n1) Cut cost by 20%\n2) Cut cost by 40%\n3) Cut cost by 50%\n";
+    int option = readNumber("Choose (1-3): ", 1, 3);
 
-struct Appliance {
-    char name[30];
-    double watts;
-    double hours;
-    double peakHours;
-};
+    double cut = 0.5;
+    if (option == 1) cut = 0.2;
+    else if (option == 2) cut = 0.4;
 
-#include "record.cpp"
-#include "analysis.cpp"
+    cout << fixed << setprecision(2);
+    for (int i = 0; i < count; i++) {
+        Appliance *a = &list[i];
+        double kw = a->watts / 1000;
+        double current = dailyCost(a);
+        double target = current * (1 - cut);
+        double peakCost = a->peakHours * kw * PEAK_RATE;
 
-int main() {
-    Appliance appliances[MAX_APP];
-    double bills[13];
-    double days[MAX_DAYS];
-    int appCount = 0, dayCount = 0;
+        double newPeak, newTotal;
+        if (target <= peakCost) {
+            newPeak = target / (kw * PEAK_RATE);
+            newTotal = newPeak;
+        } else {
+            newPeak = a->peakHours;
+            newTotal = newPeak + (target - peakCost) / (kw * NORMAL_RATE);
+        }
+        cout << a->name << ": cost " << current << " -> " << target
+             << " | total hours " << newTotal << " (peak " << newPeak << ")\n";
+    }
+}
 
-    for (int m = 0; m < 13; m++) bills[m] = -1;
+void showTrend(double first, double last) {
+    double score = 0;
+    if (first > 0) score = (first - last) / first * 100;
+    cout << "Progress score: " << score << "\n";
+    if (score > 0) cout << "Status: PROGRESSING\n";
+    else if (score < 0) cout << "Status: NOT PROGRESSING\n";
+    else cout << "Status: UNCHANGED\n";
+}
 
-    int choice = 0;
-    while (choice != 4) {
-        cout << "\n=== ENERGY TRACKER ===\n1) Record\n2) Suggestions\n3) Progress\n4) Exit\n";
-        choice = readNumber("Choice: ", 1, 4);
+void showMonthly(Appliance list[], int count, double bills[]) {
+    cout << fixed << setprecision(2);
+    double total = 0;
+    for (int i = 0; i < count; i++) {
+        double monthCost = dailyCost(&list[i]) * 30;
+        cout << list[i].name << ": " << monthCost << " per month\n";
+        total += monthCost;
+    }
+    if (count > 0) cout << "Total appliance cost per month: " << total << "\n";
 
-        if (choice == 1) {
-            int sub = 0;
-            while (sub != 4) {
-                cout << "\n-- RECORD --\n1) Monthly bill\n2) Appliances\n3) Daily cost\n4) Back\n";
-                sub = readNumber("Choice: ", 1, 4);
-                if (sub == 1) recordBill(bills);
-                else if (sub == 2) recordAppliances(appliances, appCount);
-                else if (sub == 3) recordDay(days, dayCount);
-            }
-        } else if (choice == 2) {
-            showSuggestions(appliances, appCount);
-        } else if (choice == 3) {
-            int sub = 0;
-            while (sub != 3) {
-                cout << "\n-- PROGRESS --\n1) Monthly report\n2) Daily report\n3) Back\n";
-                sub = readNumber("Choice: ", 1, 3);
-                if (sub == 1) showMonthly(appliances, appCount, bills);
-                else if (sub == 2) showDaily(days, dayCount);
-            }
+    int found = 0;
+    double first = 0, last = 0;
+    for (int m = 1; m <= 12; m++) {
+        if (bills[m] >= 0) {
+            cout << "Month " << m << " bill: " << bills[m] << "\n";
+            if (found == 0) first = bills[m];
+            last = bills[m];
+            found++;
         }
     }
-    cout << "Goodbye!\n";
-    return 0;
+    if (found >= 2) showTrend(first, last);
+    else cout << "Record at least 2 monthly bills to see progress.\n";
+}
+
+void showDaily(double days[], int count) {
+    if (count == 0) {
+        cout << "\nNo daily costs recorded yet.\n";
+        return;
+    }
+    cout << fixed << setprecision(2);
+    for (int i = 0; i < count; i++)
+        cout << "Day #" << i + 1 << ": " << days[i] << "\n";
+
+    if (count >= 2) showTrend(days[0], days[count - 1]);
+    else cout << "Record at least 2 days to see progress.\n";
 }
