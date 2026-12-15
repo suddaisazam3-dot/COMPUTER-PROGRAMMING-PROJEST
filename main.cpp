@@ -14,8 +14,7 @@ struct Appliance {
     double peakHours;
 };
 
-// ---------- Function declarations (defined in the three parts below) ----------
-// Part C: Suddais Mandokhel
+
 double dailyCost(const Appliance *a);
 void showSuggestions(Appliance list[], int count);
 void showTrend(double first, double last);
@@ -181,4 +180,46 @@ void recordDay(double days[], int &count) {
     days[count] = readNumber("Daily cost: ", 0, 1000000);
     count++;
     cout << "Saved as Day #" << count << ".\n";
+}
+
+
+int main() {
+    Appliance appliances[MAX_APP];
+    double bills[13];
+    double days[MAX_DAYS];
+    int appCount = 0, dayCount = 0;
+
+    for (int m = 0; m < 13; m++) bills[m] = -1;
+
+    int choice = 0;
+    while (choice != 4 && !cin.eof()) {
+        cout << "\n=== ENERGY TRACKER ===\n1) Record\n2) Suggestions\n3) Progress\n4) Exit\n";
+        choice = readInt("Choice: ", 1, 4);
+        if (cin.eof()) break;
+
+        if (choice == 1) {
+            int sub = 0;
+            while (sub != 4 && !cin.eof()) {
+                cout << "\n-- RECORD --\n1) Monthly bill\n2) Appliances\n3) Daily cost\n4) Back\n";
+                sub = readInt("Choice: ", 1, 4);
+                if (cin.eof()) break;
+                if (sub == 1) recordBill(bills);
+                else if (sub == 2) recordAppliances(appliances, appCount);
+                else if (sub == 3) recordDay(days, dayCount);
+            }
+        } else if (choice == 2) {
+            showSuggestions(appliances, appCount);
+        } else if (choice == 3) {
+            int sub = 0;
+            while (sub != 3 && !cin.eof()) {
+                cout << "\n-- PROGRESS --\n1) Monthly report\n2) Daily report\n3) Back\n";
+                sub = readInt("Choice: ", 1, 3);
+                if (cin.eof()) break;
+                if (sub == 1) showMonthly(appliances, appCount, bills);
+                else if (sub == 2) showDaily(days, dayCount);
+            }
+        }
+    }
+    cout << "Goodbye!\n";
+    return 0;
 }
