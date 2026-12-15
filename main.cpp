@@ -14,8 +14,21 @@ struct Appliance {
     double peakHours;
 };
 
-// ---- Function declarations ----
-int readInt(const char *prompt, int low, int high);   // defined in Abdihamid's file
+// ---------- Function declarations (defined in the three parts below) ----------
+// Part C: Suddais Mandokhel
+double dailyCost(const Appliance *a);
+void showSuggestions(Appliance list[], int count);
+void showTrend(double first, double last);
+void showMonthly(Appliance list[], int count, double bills[]);
+void showDaily(double days[], int count);
+// Part B: Abdihamid
+double readNumber(const char *prompt, double low, double high);
+int readInt(const char *prompt, int low, int high);
+void recordAppliances(Appliance list[], int &count);
+void recordBill(double bills[]);
+void recordDay(double days[], int &count);
+
+
 double dailyCost(const Appliance *a);
 void showSuggestions(Appliance list[], int count);
 void showTrend(double first, double last);
@@ -106,4 +119,66 @@ void showDaily(double days[], int count) {
 
     if (count >= 2) showTrend(days[0], days[count - 1]);
     else cout << "Record at least 2 days to see progress.\n";
+}
+
+double readNumber(const char *prompt, double low, double high) {
+    double value;
+    cout << prompt;
+    while (!(cin >> value) || value < low || value > high) {
+        if (cin.eof()) return low;
+        cin.clear();
+        cin.ignore(10000, '\n');
+        cout << "Invalid. Enter a value between " << low << " and " << high << ": ";
+    }
+    cin.ignore(10000, '\n');   // discard anything left on the line
+    return value;
+}
+
+int readInt(const char *prompt, int low, int high) {
+    int value;
+    cout << prompt;
+    while (!(cin >> value) || value < low || value > high) {
+        if (cin.eof()) return low;
+        cin.clear();
+        cin.ignore(10000, '\n');
+        cout << "Invalid. Enter a whole number between " << low << " and " << high << ": ";
+    }
+    cin.ignore(10000, '\n');
+    return value;
+}
+
+void recordAppliances(Appliance list[], int &count) {
+    if (count >= MAX_APP) {
+        cout << "Appliance list is full.\n";
+        return;
+    }
+    int howMany = readInt("How many appliances to add? ", 1, MAX_APP - count);
+
+    for (int i = 0; i < howMany; i++) {
+        Appliance *a = &list[count];
+        cout << "\nAppliance #" << count + 1 << "\nName (one word): ";
+        cin >> setw(30) >> a->name;
+        cin.ignore(10000, '\n');   // drop extra words so they don't break the next prompt
+        a->watts = readNumber("Power in watts (1 - 10000): ", 1, 10000);
+        a->hours = readNumber("Hours used per day (0 - 24): ", 0, 24);
+        a->peakHours = readNumber("Peak hours per day (0 - hours): ", 0, a->hours);
+        count++;
+    }
+    cout << "Saved! Total appliances: " << count << "\n";
+}
+
+void recordBill(double bills[]) {
+    int month = readInt("Month (1-12): ", 1, 12);
+    bills[month] = readNumber("Bill amount: ", 0, 10000000);
+    cout << "Bill saved.\n";
+}
+
+void recordDay(double days[], int &count) {
+    if (count >= MAX_DAYS) {
+        cout << "Daily list is full.\n";
+        return;
+    }
+    days[count] = readNumber("Daily cost: ", 0, 1000000);
+    count++;
+    cout << "Saved as Day #" << count << ".\n";
 }
